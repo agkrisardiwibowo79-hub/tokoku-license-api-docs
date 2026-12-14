@@ -1,0 +1,115 @@
+openapi: 3.0.3
+
+info:
+  title: TOKOKU Windows License Server API
+  version: 1.0.0
+  description: >
+    API for automated Windows software license provisioning
+    and device activation for TOKOKU products.
+
+servers:
+  - url: https://believable-inspiration-production-c6bd.up.railway.app
+    description: TOKOKU production license server
+
+paths:
+  /internal/provision-purchase:
+    post:
+      summary: Provision a purchased Windows license
+      description: >
+        Creates or retrieves a license after successful payment
+        verification. Requires private server authentication.
+      security:
+        - ProvisionToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - order_id
+                - product_id
+                - nama_pelanggan
+                - paket
+              properties:
+                order_id:
+                  type: string
+                  example: ORDER_REFERENCE
+                product_id:
+                  type: string
+                  example: "1"
+                nama_pelanggan:
+                  type: string
+                  example: CUSTOMER_NAME
+                paket:
+                  type: string
+                  example: KASIR
+                batas_pemakaian:
+                  type: integer
+                  maximum: 2
+                  default: 2
+      responses:
+        "200":
+          description: License provisioned or existing license returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  order_id:
+                    type: string
+                  product_id:
+                    type: string
+                  activation_token:
+                    type: string
+                  paket:
+                    type: string
+                  already_provisioned:
+                    type: boolean
+        "401":
+          description: Authentication failed
+        "500":
+          description: Provisioning error
+
+  /api/activate-purchase:
+    post:
+      summary: Activate a purchased Windows license
+      description: >
+        Validates a purchase activation token and device information.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - activation_token
+                - product_id
+                - device_id
+              properties:
+                activation_token:
+                  type: string
+                product_id:
+                  type: string
+                device_id:
+                  type: string
+                app:
+                  type: string
+                  example: TOKOKU_WINDOWS
+      responses:
+        "200":
+          description: Activation result and signed license response
+        "400":
+          description: Invalid activation request
+        "403":
+          description: License activation denied
+
+components:
+  securitySchemes:
+    ProvisionToken:
+      type: apiKey
+      in: header
+      name: X-Provision-Token
+      description: Private server-to-server authentication token.
